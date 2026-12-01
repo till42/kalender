@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Kalender V3.893</title>
+<title>Kalender V3.894</title>
 <!-- versteckte Seite: Suchmaschinen sollen sie nicht aufnehmen -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -20,8 +20,32 @@
     --accent: #2f5d8a;
     --accent-ink: #ffffff;
     --warn: #a3471c;
+    --warn-bg: #fbefe8;
+    --warn-line: #f0d2c2;
+    --field: #ffffff;          /* Hintergrund von Knöpfen und Eingabefeldern */
+    --field-hover: #faf9f7;
+    --line-hover: #c9c6bf;
+    --accent-hover: #264d73;
+    --arrow: #c4c1ba;
+    --shadow: rgba(0,0,0,.14);
+    color-scheme: light;
     font-family: "Segoe UI", system-ui, sans-serif;
     color: var(--ink);
+  }
+  /* Dunkles Design: nur die Bedienoberfläche – das Kalenderblatt bleibt weiß wie Papier */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1c1e; --panel: #242528; --ink: #e6e4df; --muted: #9d9b96; --line: #3a3b3f;
+      --accent: #4a7db0; --accent-hover: #5a8cbf; --warn: #e3936a; --warn-bg: #3a2419; --warn-line: #6b3a24;
+      --field: #2c2d31; --field-hover: #333438; --line-hover: #56575c; --arrow: #55565b;
+      --shadow: rgba(0,0,0,.5); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1e; --panel: #242528; --ink: #e6e4df; --muted: #9d9b96; --line: #3a3b3f;
+    --accent: #4a7db0; --accent-hover: #5a8cbf; --warn: #e3936a; --warn-bg: #3a2419; --warn-line: #6b3a24;
+    --field: #2c2d31; --field-hover: #333438; --line-hover: #56575c; --arrow: #55565b;
+    --shadow: rgba(0,0,0,.5); color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); }
@@ -39,13 +63,13 @@
        margin: 22px 0 8px; font-weight: 600; }
   .row { display: flex; gap: 8px; align-items: center; }
   button, .btn {
-    font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--field); color: var(--ink);
     border-radius: 6px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center;
     justify-content: center; gap: 6px; line-height: 1.2;
   }
-  button:hover, .btn:hover { border-color: #c9c6bf; background: #faf9f7; }
+  button:hover, .btn:hover { border-color: var(--line-hover); background: var(--field-hover); }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  button.primary:hover { background: #264d73; }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 1px;
   }
@@ -54,7 +78,7 @@
   .year input { text-align: center; font-size: 20px; font-weight: 600; }
   input, select, textarea {
     font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px;
-    padding: 6px 8px; background: #fff; color: var(--ink); min-width: 0;
+    padding: 6px 8px; background: var(--field); color: var(--ink); min-width: 0;
   }
   .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
   .months button { padding: 7px 4px; font-size: 13px; }
@@ -74,8 +98,8 @@
   }
   .status { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
   .status.warn { color: var(--warn); }
-  .storage-warn { font-size: 12.5px; line-height: 1.45; color: var(--warn); background: #fbefe8;
-                  border: 1px solid #f0d2c2; border-radius: 6px; padding: 8px 10px; }
+  .storage-warn { font-size: 12.5px; line-height: 1.45; color: var(--warn); background: var(--warn-bg);
+                  border: 1px solid var(--warn-line); border-radius: 6px; padding: 8px 10px; }
   .hint { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }
 
   details { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 4px; }
@@ -95,7 +119,7 @@
   /* dezente Dreiecke neben der Vorschau zum Blättern */
   .nav-arrow {
     flex: none; width: 40px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer;
-    color: #c4c1ba; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    color: var(--arrow); display: flex; align-items: center; justify-content: center; border-radius: 6px;
   }
   .nav-arrow:hover { color: var(--accent); background: none; border: 0; }
   .nav-arrow svg { width: 26px; height: 40px; }
@@ -104,7 +128,7 @@
   .print-fab svg { width: 16px; height: 16px; }
   .preview-wrap { position: relative; }
   .preview-wrap .page { position: absolute; top: 0; left: 0; transform-origin: 0 0;
-                        box-shadow: 0 2px 14px rgba(0,0,0,.14); }
+                        box-shadow: 0 2px 14px var(--shadow); }
   .drop-overlay {
     position: fixed; inset: 0; background: rgba(47,93,138,.12); border: 3px dashed var(--accent);
     display: none; align-items: center; justify-content: center; font-size: 22px; color: var(--accent);
@@ -158,7 +182,9 @@
   /* ---------- Handy / schmale Fenster ---------- */
   .top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
   .top-row h1 { margin: 0; }
-  .menu-toggle { display: none; margin-left: auto; font-size: 13px; padding: 6px 10px; }
+  .menu-toggle { display: none; font-size: 13px; padding: 6px 10px; }
+  .theme-toggle { margin-left: auto; padding: 5px 8px; color: var(--muted); }
+  .theme-toggle svg { width: 16px; height: 16px; }
   @media (max-width: 820px) {
     .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 100dvh; }
     aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; overflow: visible; }
@@ -184,12 +210,20 @@
   }
 </style>
 <style id="page-style"></style>
+<script>
+  // Hell/Dunkel sofort setzen, damit beim Laden nichts aufblitzt ("auto" = wie das System)
+  try {
+    const t = localStorage.getItem("kalender.theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 </head>
 <body>
 <div class="app">
   <aside id="sidebar">
     <div class="top-row">
       <h1 class="brand"><img id="brandIcon" alt="" width="26" height="26">Kalender<span class="version" id="version"></span></h1>
+      <button class="theme-toggle" id="themeToggle"></button>
       <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebar">☰ Einstellungen</button>
     </div>
 
@@ -330,7 +364,7 @@ Februar
 <script>
 "use strict";
 
-const VERSION = "V3.893";   // steht im Fenstertitel, oben links und in der (c)-Zeile
+const VERSION = "V3.894";   // steht im Fenstertitel, oben links und in der (c)-Zeile
 const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli",
                 "August","September","Oktober","November","Dezember"];
 const WEEKDAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
@@ -1024,6 +1058,36 @@ function changed() { saveSettings(); renderPreview(); }
 $("reset").addEventListener("click", () => {
   settings = structuredClone(DEFAULTS); saveSettings(); bindSettings(); renderPreview();
 });
+
+/* ---------- Hell / Dunkel / Automatisch (nur Bedienoberfläche, nicht der Druck) ---------- */
+const THEMES = {
+  auto:  { label: "Automatisch (wie das System)",
+           icon: '<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>' },
+  light: { label: "Hell",
+           icon: '<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/>' },
+  dark:  { label: "Dunkel",
+           icon: '<path d="M13.5 10A6 6 0 0 1 6 2.5a6 6 0 1 0 7.5 7.5z"/>' },
+};
+const THEME_ORDER = ["auto", "light", "dark"];
+let theme = "auto";
+try { theme = localStorage.getItem("kalender.theme") || "auto"; } catch (e) {}
+if (!THEMES[theme]) theme = "auto";
+function applyTheme() {
+  if (theme === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  const next = THEMES[THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % 3]].label;
+  const b = $("themeToggle");
+  b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"
+    stroke-linecap="round" stroke-linejoin="round">${THEMES[theme].icon}</svg>`;
+  b.title = `Design: ${THEMES[theme].label} – klicken für „${next}“`;
+  b.setAttribute("aria-label", b.title);
+}
+$("themeToggle").addEventListener("click", () => {
+  theme = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % 3];
+  try { localStorage.setItem("kalender.theme", theme); } catch (e) {}
+  applyTheme();
+});
+applyTheme();
 
 $("brandIcon").src = document.querySelector('link[rel="icon"]').href;   // gleiches Symbol, keine Zusatzdatei nötig
 bindSettings();
