@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kalender V3.893</title>
+<!-- versteckte Seite: Suchmaschinen sollen sie nicht aufnehmen -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Sonnenuhr-Symbol (gleich wie Sonnenuhr.svg / Kalender.ico) für Fenster und Taskleiste -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232b5580'/%3E%3Ccircle cx='32' cy='32' r='25.5' fill='%23f7ead0'/%3E%3Cpath d='M51 32H56M48.5 41.5L52.8 44M41.5 48.5L44 52.8M32 51V56M22.5 48.5L20 52.8M15.5 41.5L11.2 44M13 32H8' stroke='%232b5580' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M32 32L20.5 48.5' stroke='%232b5580' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 33L32 9.5L44 33Z' fill='%23e07a2e' stroke='%23b8571a' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='33' r='2.8' fill='%232b5580'/%3E%3C/svg%3E">
+<link rel="alternate icon" href="Kalender.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f3f2ef;
+    --panel: #ffffff;
+    --ink: #1f1f1f;
+    --muted: #6b6b6b;
+    --line: #e2e0db;
+    --accent: #2f5d8a;
+    --accent-ink: #ffffff;
+    --warn: #a3471c;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); }
+
+  /* ---------- App-Layout ---------- */
+  .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--line);
+    overflow-y: auto; padding: 18px 18px 28px;
+  }
+  h1 { font-size: 18px; margin: 0 0 16px; font-weight: 600; letter-spacing: .2px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .version { margin-left: 2px; }   /* sieht genauso aus wie „Kalender“ */
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+       margin: 22px 0 8px; font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button, .btn {
+    font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 6px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px; line-height: 1.2;
+  }
+  button:hover, .btn:hover { border-color: #c9c6bf; background: #faf9f7; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.primary:hover { background: #264d73; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+
+  .year { display: grid; grid-template-columns: 38px 1fr 38px; gap: 6px; }
+  .year input { text-align: center; font-size: 20px; font-weight: 600; }
+  input, select, textarea {
+    font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 8px; background: #fff; color: var(--ink); min-width: 0;
+  }
+  .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .months button { padding: 7px 4px; font-size: 13px; }
+  .months button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .holiday-opts { gap: 14px; }
+  .stack > .row.holiday-opts > * { flex: none; white-space: nowrap; }
+  .holiday-opts .check { margin-top: 0; }
+  .holiday-opts input[type=color] { width: 40px; height: 30px; padding: 2px; margin-left: auto; }
+  .stepper { margin-top: 8px; }
+  .stepper button { flex: 1; font-size: 13px; padding: 7px 6px; }
+  .stack { display: grid; gap: 8px; }
+  .stack > .row > * { flex: 1; }
+
+  textarea {
+    width: 100%; height: 220px; resize: vertical;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; line-height: 1.45;
+  }
+  .status { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
+  .status.warn { color: var(--warn); }
+  .storage-warn { font-size: 12.5px; line-height: 1.45; color: var(--warn); background: #fbefe8;
+                  border: 1px solid #f0d2c2; border-radius: 6px; padding: 8px 10px; }
+  .hint { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }
+
+  details { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 4px; }
+  details summary {
+    cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--muted); font-weight: 600; padding: 10px 0 6px; list-style-position: outside;
+  }
+  .fontrow { display: grid; grid-template-columns: 1fr 56px 34px; gap: 6px; margin-bottom: 4px; }
+  .fontrow input[type=color] { padding: 2px; height: 32px; }
+  .lbl { font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .grid2 label { font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin-top: 10px; }
+
+  /* ---------- Vorschau ---------- */
+  main { overflow: auto; padding: 28px; display: flex; align-items: center; justify-content: safe center; gap: 14px; }
+  /* dezente Dreiecke neben der Vorschau zum Blättern */
+  .nav-arrow {
+    flex: none; width: 40px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: #c4c1ba; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  }
+  .nav-arrow:hover { color: var(--accent); background: none; border: 0; }
+  .nav-arrow svg { width: 26px; height: 40px; }
+  main { position: relative; }
+  .print-fab { position: absolute; right: 18px; bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .print-fab svg { width: 16px; height: 16px; }
+  .preview-wrap { position: relative; }
+  .preview-wrap .page { position: absolute; top: 0; left: 0; transform-origin: 0 0;
+                        box-shadow: 0 2px 14px rgba(0,0,0,.14); }
+  .drop-overlay {
+    position: fixed; inset: 0; background: rgba(47,93,138,.12); border: 3px dashed var(--accent);
+    display: none; align-items: center; justify-content: center; font-size: 22px; color: var(--accent);
+    z-index: 10; pointer-events: none;
+  }
+  body.dragging .drop-overlay { display: flex; }
+
+  /* ---------- Kalenderblatt ---------- */
+  .page {
+    background: #fff; color: #000; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .page .title { text-align: center; line-height: 1.15; white-space: nowrap; }
+  .page .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); line-height: 1.3; }
+  .page .weekdays div { text-align: center; white-space: nowrap; overflow: hidden; }
+  .page .days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); min-height: 0; }
+  /* Ferien-Balken: liegt über den Tageslinien (unterbricht sie), aber unter den Tageszahlen */
+  .page .holiday {
+    align-self: start; position: relative; z-index: 1; pointer-events: none;
+    display: flex; align-items: center; overflow: hidden;
+  }
+  .page .holiday.start { margin-left: 0.8mm; border-top-left-radius: 2mm; border-bottom-left-radius: 2mm; }
+  .page .holiday.end { margin-right: 0.8mm; border-top-right-radius: 2mm; border-bottom-right-radius: 2mm; }
+  /* Pfeilspitzen, wo es in der Vor- oder Folgewoche weitergeht */
+  .page .holiday.cont-right:not(.cont-left) {
+    clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+  }
+  .page .holiday.cont-left:not(.cont-right) {
+    clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%);
+  }
+  .page .holiday.cont-left.cont-right {
+    clip-path: polygon(var(--tip) 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%,
+                       var(--tip) 100%, 0 50%);
+  }
+  .page .holiday .slot {
+    flex: none; box-sizing: border-box; overflow: hidden; line-height: 1.05; max-height: 100%;
+    color: #fff; font-weight: 700; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .page .cell {
+    position: relative; overflow: hidden; min-width: 0; min-height: 0;
+    outline-style: solid; outline-color: #000;
+  }
+  .page .cell .num { line-height: 1.1; position: relative; z-index: 2; }
+  .page .cell .entry { line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; margin-top: .4mm; }
+  .page .bottom { display: flex; justify-content: center; align-items: baseline; gap: 1.2em;
+                  line-height: 1.15; white-space: nowrap; margin-top: 4mm; }
+  .page .bottom.in-grid { margin-top: 0; align-items: center; align-self: center; flex-wrap: wrap;
+                          row-gap: 0; overflow: hidden; }
+  .page .footer { text-align: right; line-height: 1.2; white-space: nowrap; }
+
+  /* ---------- Handy / schmale Fenster ---------- */
+  .top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .top-row h1 { margin: 0; }
+  .menu-toggle { display: none; margin-left: auto; font-size: 13px; padding: 6px 10px; }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 100dvh; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; overflow: visible; }
+    aside:not(.open) > :not(.top-row) { display: none; }
+    aside .top-row { margin-bottom: 0; }
+    aside.open { position: fixed; inset: 0; z-index: 20; overflow-y: auto; padding: 10px 14px 28px; }
+    aside.open .top-row { margin-bottom: 12px; }
+    .menu-toggle { display: inline-flex; }
+    main { padding: 10px 6px 64px; gap: 4px; }
+    .nav-arrow { width: 28px; height: 56px; }
+    .nav-arrow svg { width: 16px; height: 28px; }
+    .print-fab { right: 12px; bottom: 12px; }
+  }
+
+  #print-root { display: none; }
+  @media print {
+    html, body { background: #fff; height: auto; }
+    .app, .drop-overlay { display: none !important; }
+    #print-root { display: block; }
+    #print-root .page { break-after: page; page-break-after: always; }
+    #print-root .page:last-child { break-after: auto; page-break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar">
+    <div class="top-row">
+      <h1 class="brand"><img id="brandIcon" alt="" width="26" height="26">Kalender<span class="version" id="version"></span></h1>
+      <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebar">☰ Einstellungen</button>
+    </div>
+
+    <div class="year">
+      <button id="yPrev" aria-label="Jahr zurück">‹</button>
+      <input id="year" type="number" min="1600" max="3000" aria-label="Jahr">
+      <button id="yNext" aria-label="Jahr vor">›</button>
+    </div>
+    <div class="months" id="months"></div>
+    <div class="row stepper">
+      <button id="mPrev">‹ Vorheriger Monat</button>
+      <button id="mNext">Nächster Monat ›</button>
+    </div>
+
+    <h2>Drucken</h2>
+    <div class="stack">
+      <div class="row">
+        <button class="primary" id="printMonth">Monat drucken</button>
+        <button id="printYear">Ganzes Jahr</button>
+      </div>
+      <p class="hint">Im Druckdialog kannst du auch „Als PDF speichern“ wählen.
+        Ränder auf „Keine“ und Kopf-/Fußzeilen aus stellen, falls der Browser sie anbietet.</p>
+    </div>
+
+    <h2>Bundesland</h2>
+    <select id="state" aria-label="Bundesland für Ferien und Feiertage" style="width:100%"></select>
+
+    <h2>Ferien</h2>
+    <div class="stack">
+      <div class="row"><button id="loadHolidays">Ferien laden</button></div>
+      <div class="row holiday-opts">
+        <label class="check"><input type="checkbox" id="showHolidays"> anzeigen</label>
+        <label class="check"><input type="checkbox" id="showHolidayNames"> mit Namen</label>
+        <input type="color" id="holidayColor" aria-label="Farbe der Ferien">
+      </div>
+      <div class="status" id="holidayStatus"></div>
+    </div>
+
+    <h2>Feiertage</h2>
+    <div class="row holiday-opts">
+      <label class="check"><input type="checkbox" id="showFeiertage"> anzeigen (werden berechnet)</label>
+      <input type="color" id="feiertagColor" aria-label="Farbe der Feiertage">
+    </div>
+
+    <h2>Geburtstage</h2>
+    <div class="stack">
+      <div class="row">
+        <label class="btn" for="file">Datei laden…</label>
+        <input id="file" type="file" accept=".txt,text/plain" hidden>
+        <button id="download">Herunterladen</button>
+      </div>
+      <textarea id="text" spellcheck="false" placeholder="Geburtstage.txt hierher ziehen oder „Datei laden…“ wählen.
+
+Format:
+Januar
+13.Name, 1968
+15.Name ohne Jahr
+
+Februar
+…"></textarea>
+      <div class="status" id="status"></div>
+      <div class="storage-warn" id="storageWarn" hidden></div>
+    </div>
+
+    <details>
+      <summary>Gestaltung</summary>
+
+      <span class="lbl">Seite</span>
+      <div class="grid2">
+        <label>Format
+          <select id="orientation">
+            <option value="portrait">A4 hoch</option>
+            <option value="landscape">A4 quer</option>
+          </select>
+        </label>
+        <label>Rand (mm)
+          <input id="margin" type="number" min="0" max="40" step="1">
+        </label>
+        <label>Linie (mm)
+          <input id="line" type="number" min="0" max="3" step="0.05">
+        </label>
+        <label>Wochenende (mm)
+          <input id="weekendLine" type="number" min="0" max="5" step="0.05">
+        </label>
+      </div>
+
+      <span class="lbl">Monatsname — Schrift, Größe (pt), Farbe</span>
+      <div class="fontrow" data-font="month"></div>
+      <label class="check"><input type="checkbox" id="monthBold"> Monatsname fett</label>
+      <span class="lbl">Wochentage</span>
+      <div class="fontrow" data-font="date"></div>
+      <span class="lbl">Tageszahl</span>
+      <div class="fontrow" data-font="num"></div>
+      <label class="check"><input type="checkbox" id="numBold"> Tageszahl fett</label>
+      <span class="lbl">Einträge</span>
+      <div class="fontrow" data-font="entry"></div>
+      <span class="lbl">Monat unten (höchstens so groß wie oben)</span>
+      <div class="fontrow" data-font="bottom"></div>
+      <label class="check"><input type="checkbox" id="showBottom"> Monat und Jahr unten wiederholen</label>
+      <label class="check"><input type="checkbox" id="showChinese"> zusätzlich auf Chinesisch (2027年1月)</label>
+      <span class="lbl">Fußzeile</span>
+      <div class="fontrow" data-font="footer"></div>
+      <input id="footerText" style="width:100%" placeholder="(leer = keine Fußzeile)">
+
+      <label class="check"><input type="checkbox" id="showAge"> Alter hinter dem Namen anzeigen</label>
+      <div class="row" style="margin-top:14px"><button id="reset">Auf Standard zurücksetzen</button></div>
+    </details>
+
+    <datalist id="fonts">
+      <option>Arial</option><option>Arial Black</option><option>Segoe UI Black</option><option>Times New Roman</option><option>Georgia</option>
+      <option>Segoe UI</option><option>Calibri</option><option>Cambria</option>
+      <option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option>
+      <option>Garamond</option><option>Book Antiqua</option><option>Palatino Linotype</option>
+      <option>Century Gothic</option><option>Courier New</option><option>Comic Sans MS</option>
+    </datalist>
+  </aside>
+
+  <main>
+    <button class="nav-arrow" id="pvPrev" aria-label="Vorheriger Monat" title="Vorheriger Monat">
+      <svg viewBox="0 0 26 40" aria-hidden="true"><path d="M23 3L3 20L23 37Z" fill="currentColor"/></svg>
+    </button>
+    <div class="preview-wrap" id="previewWrap"></div>
+    <button class="nav-arrow" id="pvNext" aria-label="Nächster Monat" title="Nächster Monat">
+      <svg viewBox="0 0 26 40" aria-hidden="true"><path d="M3 3L23 20L3 37Z" fill="currentColor"/></svg>
+    </button>
+    <button class="primary print-fab" id="pvPrint">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M4 6V1.5h8V6M4 12H2V6h12v6h-2M4 9.5h8v5H4z"/>
+      </svg>
+      Monat drucken
+    </button>
+  </main>
+</div>
+
+<div class="drop-overlay">Geburtstage.txt hier ablegen</div>
+<div id="print-root"></div>
+
+<script>
+"use strict";
+
+const VERSION = "V3.893";   // steht im Fenstertitel, oben links und in der (c)-Zeile
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli",
+                "August","September","Oktober","November","Dezember"];
+const WEEKDAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+const MM = 96 / 25.4; // CSS-Pixel pro Millimeter
+
+const DEFAULTS = {
+  orientation: "portrait",
+  margin: 5,
+  line: 0.25,
+  weekendLine: 1.2,
+  showAge: true,
+  footerText: "(c) by Maikrosaft 2026",
+  showBottom: true,
+  showChinese: true,
+  showHolidays: true,
+  showHolidayNames: true,
+  holidayColor: "#f4b400",
+  showFeiertage: true,
+  feiertagColor: "#c62828",
+  state: "NI",
+  fonts: {
+    month:  { family: "Arial",           size: 20, color: "#000000", bold: true },
+    bottom: { family: "Arial",           size: 20, color: "#000000" },
+    date:   { family: "Arial",           size: 15, color: "#000000" },
+    num:    { family: "Arial Black",     size: 15, color: "#8c8c8c", bold: true },
+    entry:  { family: "Arial",           size: 10, color: "#000000" },
+    footer: { family: "Times New Roman", size: 6,  color: "#000000" },
+  },
+};
+
+// Gestaltung und Geburtstagsliste werden im Browser gemerkt (localStorage).
+let settings = loadSettings();
+let state = { year: new Date().getFullYear(), month: new Date().getMonth() };
+let entries = [];
+let dirty = false;
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem("kalender.settings") || "null");
+    if (s && s.footerText === "(c) by Maikrosaft in 2008") s.footerText = DEFAULTS.footerText;
+    if (s && s.margin === 10) s.margin = DEFAULTS.margin;   // alter Standard
+    if (s && s.holidayColor === "#ffe36e") s.holidayColor = DEFAULTS.holidayColor; // zu hell für weiße Schrift
+    // alte Standards: Wochentage in Times New Roman, Monat nicht fett
+    if (s && s.fonts && s.fonts.date && s.fonts.date.family === "Times New Roman") s.fonts.date.family = "Arial";
+    if (s && s.fonts && s.fonts.month && s.fonts.month.bold === undefined) s.fonts.month.bold = true;
+    if (s) return { ...structuredClone(DEFAULTS), ...s,
+                    fonts: { ...structuredClone(DEFAULTS.fonts), ...(s.fonts || {}) } };
+  } catch (e) {}
+  return structuredClone(DEFAULTS);
+}
+function saveSettings() {
+  try { localStorage.setItem("kalender.settings", JSON.stringify(settings)); } catch (e) {}
+}
+
+/* ---------- Geburtstagsdatei: Format wie im alten Programm ----------
+   Monatsname auf eigener Zeile, darunter "Tag.Name" oder "Tag.Name, Jahr". */
+function parseText(text) {
+  const list = [], problems = [];
+  let month = -1;
+  text.split(/\r\n|\r|\n/).forEach((raw, i) => {
+    const s = raw.trim();
+    if (!s) return;
+    const mi = MONTHS.findIndex(n => n.toLowerCase() === s.toLowerCase()
+                                  || (n === "März" && /^m(ae|a)rz$/i.test(s)));
+    if (mi >= 0) { month = mi; return; }
+    const m = /^(\d{1,2})\.\s*(.*)$/.exec(s);
+    if (!m || month < 0 || +m[1] < 1 || +m[1] > 31) { problems.push(i + 1); return; }
+    let name = m[2], year = 0;
+    // Wie früher: das letzte Komma (auch das typografische „‚“) trennt das Jahr ab.
+    const c = Math.max(name.lastIndexOf(","), name.lastIndexOf("‚"));
+    if (c >= 0) {
+      const y = name.slice(c + 1).trim();
+      if (/^\d{3,4}$/.test(y)) { year = +y; name = name.slice(0, c).trim(); }
+    }
+    list.push({ month, day: +m[1], name, year });
+  });
+  return { list, problems };
+}
+
+function decodeFile(buf) {
+  const bytes = new Uint8Array(buf);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^﻿/, "");
+  } catch (e) {
+    return new TextDecoder("windows-1252").decode(bytes); // Format der alten Dateien
+  }
+}
+
+// Export in Windows-1252 mit CRLF, damit auch die alte Kalender.exe die Datei lesen kann.
+const CP1252_EXTRA = { 0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,
+  0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,
+  0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,
+  0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F };
+function encodeCp1252(text) {
+  const out = [];
+  let lost = 0;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    if (cp < 0x80 || (cp >= 0xA0 && cp <= 0xFF)) out.push(cp);
+    else if (CP1252_EXTRA[cp] !== undefined) out.push(CP1252_EXTRA[cp]);
+    else { out.push(0x3F); lost++; }
+  }
+  return { bytes: new Uint8Array(out), lost };
+}
+
+/* ---------- Kalenderblatt ---------- */
+function pageSizeMm() {
+  return settings.orientation === "landscape" ? { w: 297, h: 210 } : { w: 210, h: 297 };
+}
+function applyFont(el, f) {
+  el.style.fontFamily = `"${f.family}", sans-serif`;
+  el.style.fontSize = f.size + "pt";
+  el.style.color = f.color;
+}
+
+function buildPage(year, month) {
+  const { w, h } = pageSizeMm();
+  const F = settings.fonts;
+  const page = document.createElement("div");
+  page.className = "page";
+  // 0,3 mm Luft, damit der Browser keine leere Zusatzseite erzeugt
+  page.style.width = (w - 0.3) + "mm";
+  page.style.height = (h - 0.3) + "mm";
+  page.style.padding = settings.margin + "mm";
+
+  const title = document.createElement("div");
+  title.className = "title";
+  title.textContent = `${MONTHS[month]} ${year}`;
+  applyFont(title, F.month);
+  title.style.fontWeight = F.month.bold ? "700" : "400";
+  title.style.marginBottom = "4mm";
+  page.appendChild(title);
+
+  const wd = document.createElement("div");
+  wd.className = "weekdays";
+  applyFont(wd, F.date);
+  wd.style.marginBottom = "1.5mm";
+  WEEKDAYS.forEach(n => { const d = document.createElement("div"); d.textContent = n; wd.appendChild(d); });
+  page.appendChild(wd);
+
+  const first = (new Date(year, month, 1).getDay() + 6) % 7;   // 0 = Montag
+  const count = new Date(year, month + 1, 0).getDate();
+  const weeks = Math.ceil((first + count) / 7);
+
+  const grid = document.createElement("div");
+  grid.className = "days";
+  grid.style.gridTemplateRows = `repeat(${weeks}, 1fr)`;
+  // Bei nur 4 Wochen werden die Kästen nicht höher als in einem 5-Wochen-Monat;
+  // der Rest bleibt unten frei (Abstandhalter weiter unten).
+  if (weeks < 5) grid.style.flex = `${weeks} 1 0`;
+
+  const byDay = {};
+  for (const e of entries) if (e.month === month) (byDay[e.day] ||= []).push(e);
+  const feiertageMonat = settings.showFeiertage ? feiertage(year, settings.state) : {};
+
+  const holRanges = settings.showHolidays ? holidayRanges(year, month, count) : [];
+  const inHoliday = day => holRanges.some(r => day >= r.d0 && day <= r.d1);
+  const hc = settings.holidayColor;
+  // schmaler Rand in Balkenfarbe um die Zahl, damit der Ferientext sauber dahinter verschwindet
+  const halo = [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]
+    .map(([x, y]) => `${(x * 0.45).toFixed(2)}mm ${(y * 0.45).toFixed(2)}mm 0 ${hc}`).join(",");
+
+  const pad = "1.6mm";
+  // Leere Felder nach dem Monatsende werden nicht angelegt; dort kann die Monatszeile sitzen.
+  for (let i = 0; i < first + count; i++) {
+    const cell = document.createElement("div");
+    const day = i - first + 1;
+    // feste Position, damit die Ferien-Balken darüber liegen können
+    cell.style.gridRow = String(Math.floor(i / 7) + 1);
+    cell.style.gridColumn = String(i % 7 + 1);
+    grid.appendChild(cell);
+    if (day < 1) continue;
+
+    const weekend = i % 7 >= 5;
+    const lw = weekend ? settings.weekendLine : settings.line;
+    cell.className = "cell" + (weekend ? " weekend" : "");
+    cell.style.outlineWidth = lw + "mm";
+    cell.style.outlineOffset = (-lw / 2) + "mm";
+    cell.style.padding = `calc(${pad} + ${lw / 2}mm)`;
+
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = day;
+    applyFont(num, F.num);
+    num.style.fontFamily = `"${F.num.family}", "Arial Black", Arial, sans-serif`;
+    num.style.fontWeight = F.num.bold ? "900" : "400";
+    if (inHoliday(day)) {
+      num.style.textShadow = halo;
+      num.style.paddingBottom = "1mm";   // Einträge beginnen unterhalb des Balkens
+    }
+    const feiertag = feiertageMonat[`${month + 1}-${day}`];
+    if (feiertag) num.style.color = settings.feiertagColor;
+    cell.appendChild(num);
+
+    if (feiertag) {
+      const d = document.createElement("div");
+      d.className = "entry feiertag";
+      d.textContent = feiertag;
+      applyFont(d, F.entry);
+      d.style.color = settings.feiertagColor;
+      cell.appendChild(d);
+    }
+
+    for (const e of byDay[day] || []) {
+      // denselben Feiertag aus der Geburtstagsliste (z. B. "1.Neujahr") nicht doppelt zeigen
+      if (feiertag && sameFeiertag(e.name, feiertag)) continue;
+      const d = document.createElement("div");
+      d.className = "entry";
+      let t = e.name;
+      if (settings.showAge && e.year && e.year <= year) t += ` (${year - e.year})`;
+      d.textContent = t;
+      d.title = t;
+      applyFont(d, F.entry);
+      cell.appendChild(d);
+    }
+  }
+  if (settings.showHolidays) addHolidayBars(grid, holRanges, first);
+  page.appendChild(grid);
+
+  if (settings.showBottom) {
+    const bottom = document.createElement("div");
+    bottom.className = "bottom";
+    // Bei 6 Wochenzeilen sind in der letzten Zeile mindestens 5 Felder frei:
+    // dann steht die Monatszeile dort und die Kästen bekommen die Höhe darunter.
+    const free = weeks * 7 - (first + count);
+    const inGrid = weeks === 6 && free >= 4;
+    if (inGrid) {
+      bottom.classList.add("in-grid");
+      bottom.style.gridRow = String(weeks);
+      bottom.style.gridColumn = `${8 - free} / 8`;
+    }
+    applyFont(bottom, F.bottom);
+    // unten nie größer als der Monatsname oben
+    bottom.style.fontSize = Math.min(F.bottom.size, F.month.size) + "pt";
+    // Chinesische Schriften als Ausweichschrift, falls die gewählte keine CJK-Zeichen hat
+    bottom.style.fontFamily = `"${F.bottom.family}", "Microsoft YaHei", "SimHei", "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+    const de = document.createElement("span");
+    de.textContent = `${MONTHS[month]} ${year}`;
+    bottom.appendChild(de);
+    if (settings.showChinese) {
+      const zh = document.createElement("span");
+      zh.lang = "zh-Hans";
+      zh.textContent = `${year}年${month + 1}月`;
+      bottom.appendChild(zh);
+    }
+    (inGrid ? grid : page).appendChild(bottom);
+  }
+
+  if (weeks < 5) {
+    const spacer = document.createElement("div");
+    spacer.style.flex = `${5 - weeks} 1 0`;
+    page.appendChild(spacer);
+  }
+
+  if (settings.footerText.trim()) {
+    const ft = document.createElement("div");
+    ft.className = "footer";
+    ft.textContent = `${settings.footerText} · ${VERSION}`;
+    applyFont(ft, F.footer);
+    ft.style.marginTop = "1.5mm";
+    page.appendChild(ft);
+  }
+  return page;
+}
+
+/* ---------- Gesetzliche Feiertage (berechnet, ohne Internet) ---------- */
+function easterSunday(y) {   // Gaußsche Osterformel (gregorianisch, anonymer Algorithmus)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+const STATES = [
+  ["BW", "Baden-Württemberg"], ["BY", "Bayern"], ["BE", "Berlin"], ["BB", "Brandenburg"],
+  ["HB", "Bremen"], ["HH", "Hamburg"], ["HE", "Hessen"], ["MV", "Mecklenburg-Vorpommern"],
+  ["NI", "Niedersachsen"], ["NW", "Nordrhein-Westfalen"], ["RP", "Rheinland-Pfalz"], ["SL", "Saarland"],
+  ["SN", "Sachsen"], ["ST", "Sachsen-Anhalt"], ["SH", "Schleswig-Holstein"], ["TH", "Thüringen"],
+];
+const stateName = code => (STATES.find(s => s[0] === code) || STATES[8])[1];
+
+// Gesetzliche Feiertage je Bundesland (landesweit geltende; nur örtliche wie das
+// Augsburger Friedensfest oder Fronleichnam in einzelnen Gemeinden sind nicht enthalten).
+const feiertagCache = {};
+function feiertage(y, st) {        // Ergebnis: { "Monat-Tag": "Name" }
+  const key = y + st;
+  if (feiertagCache[key]) return feiertagCache[key];
+  const out = {};
+  const add = (dt, name) => { out[`${dt.getMonth() + 1}-${dt.getDate()}`] = name; };
+  const inSt = (...codes) => codes.includes(st);
+  const e = easterSunday(y);
+  const rel = n => new Date(e.getFullYear(), e.getMonth(), e.getDate() + n);
+
+  add(new Date(y, 0, 1), "Neujahr");
+  if (inSt("BW", "BY", "ST")) add(new Date(y, 0, 6), "Heilige Drei Könige");
+  if ((st === "BE" && y >= 2019) || (st === "MV" && y >= 2023)) add(new Date(y, 2, 8), "Frauentag");
+  add(rel(-2), "Karfreitag");
+  if (inSt("BB")) add(rel(0), "Ostersonntag");
+  add(rel(1), "Ostermontag");
+  add(new Date(y, 4, 1), "Tag der Arbeit");
+  if (st === "BE" && (y === 2020 || y === 2025)) add(new Date(y, 4, 8), "Tag der Befreiung");
+  add(rel(39), "Christi Himmelfahrt");
+  if (inSt("BB")) add(rel(49), "Pfingstsonntag");
+  add(rel(50), "Pfingstmontag");
+  if (inSt("BW", "BY", "HE", "NW", "RP", "SL")) add(rel(60), "Fronleichnam");
+  if (inSt("BY", "SL")) add(new Date(y, 7, 15), "Mariä Himmelfahrt");
+  if (st === "TH" && y >= 2019) add(new Date(y, 8, 20), "Weltkindertag");
+  if (y >= 1990) add(new Date(y, 9, 3), "Tag der Deutschen Einheit");
+  if (y === 2017 || inSt("BB", "MV", "SN", "ST", "TH") || (inSt("HB", "HH", "NI", "SH") && y >= 2018))
+    add(new Date(y, 9, 31), "Reformationstag");
+  if (inSt("BW", "BY", "NW", "RP", "SL")) add(new Date(y, 10, 1), "Allerheiligen");
+  if (st === "SN") {                // Mittwoch vor dem 23. November
+    const d = new Date(y, 10, 22);
+    while (d.getDay() !== 3) d.setDate(d.getDate() - 1);
+    add(d, "Buß- und Bettag");
+  }
+  add(new Date(y, 11, 25), "1. Weihnachtstag");
+  add(new Date(y, 11, 26), "2. Weihnachtstag");
+  return (feiertagCache[key] = out);
+}
+// "1.Neujahr", "Neujahr (Feiertag)", "1.Weihnachtstag (Feiertag)" … gelten als derselbe Feiertag
+function sameFeiertag(entry, name) {
+  const norm = s => s.toLowerCase().replace(/\(feiertag\)/g, "").replace(/[^a-zäöüß]/g, "");
+  const a = norm(entry), b = norm(name);
+  return a.length > 3 && (a === b || b.includes(a) || a.includes(b));
+}
+
+/* ---------- Ferien-Balken ----------
+   Ein Balken auf Höhe der Tageszahlen, pro Wochenzeile ein Stück. Er liegt über den
+   Tageslinien (unterbricht sie) und unter den Tageszahlen. Am echten ersten/letzten
+   Ferientag ist er abgerundet; wo es in der Vor- oder Folgewoche (bzw. im Vor- oder
+   Folgemonat) weitergeht, läuft er in eine Pfeilspitze aus. Der Name steht in jedem
+   Stück neu, in Weiß. */
+function parseIsoDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+
+// Zeiträume dieses Monats als Tagesbereiche [d0, d1] mit Angabe, ob sie davor/danach weitergehen
+function holidayRanges(year, month, count) {
+  const mStart = new Date(year, month, 1), mEnd = new Date(year, month, count);
+  const out = [];
+  for (const p of holidays.periods) {
+    const s = parseIsoDate(p.start), e = parseIsoDate(p.end);
+    if (e < mStart || s > mEnd) continue;
+    out.push({ name: p.name,
+               d0: s < mStart ? 1 : s.getDate(), d1: e > mEnd ? count : e.getDate(),
+               before: s < mStart, after: e > mEnd });
+  }
+  return out;
+}
+
+/* Ferienname im Balken: Der Name wird auf die Lücken zwischen den Tageszahlen verteilt
+   ("Weihnachts-" | "ferien"), damit keine Zahl in den Text läuft. Jede Lücke bekommt ein Stück;
+   die Schrift wird bei Bedarf verkleinert, bis das längste Stück in eine Lücke passt. */
+const measureCtx = document.createElement("canvas").getContext("2d");
+function textWidthMm(text, family, sizePt, weight) {
+  measureCtx.font = `${weight} ${sizePt}pt "${family}", sans-serif`;
+  return measureCtx.measureText(text).width * 25.4 / 96;
+}
+function numberWidthMm(day) {
+  const F = settings.fonts;
+  return textWidthMm(String(day), F.num.family, F.num.size, F.num.bold ? 900 : 400);
+}
+
+function addHolidayText(bar, name, firstDay, firstCol, cols, opts) {
+  const F = settings.fonts;
+  const { w } = pageSizeMm();
+  const cellW = (w - 2 * settings.margin) / 7;
+  const barW = cols * cellW - (opts.start ? 0.8 : 0) - (opts.end ? 0.8 : 0);
+  const slotW = barW / cols;
+
+  let pieces = [name];
+  const m = /^(.+?)(ferien)$/i.exec(name);
+  const words = name.split(/\s+/);
+  if (cols >= 2 && m) pieces = [m[1] + "-", m[2]];
+  else if (words.length > 1 && cols >= words.length) pieces = words;
+
+  // Platz in jeder Lücke: Zellbreite minus Tageszahl (inkl. Linienstärke) und ggf. Pfeilspitze
+  const padLeft = [], padRight = [];
+  for (let i = 0; i < cols; i++) {
+    const lw = (firstCol + i) % 7 >= 5 ? settings.weekendLine : settings.line;
+    padLeft.push(1.6 + lw / 2 + numberWidthMm(firstDay + i) + 2.2 - (i === 0 && opts.start ? 0.8 : 0));
+    padRight.push(i === cols - 1 ? (opts.contRight ? opts.tip + 0.6 : 1.2) : 0.8);
+  }
+  const base = F.entry.size;
+  let size = base;
+  pieces.forEach((p, i) => {
+    const avail = slotW - padLeft[i] - padRight[i];
+    // 0,9 = Sicherheitsabstand, weil Druck und Bildschirm Schrift minimal anders setzen
+    size = Math.min(size, 0.9 * base * avail / textWidthMm(p, F.entry.family, base, 700));
+  });
+  size = Math.max(5, size);
+
+  for (let i = 0; i < cols; i++) {
+    const slot = document.createElement("span");
+    slot.className = "slot";
+    slot.textContent = pieces[i] || "";
+    slot.style.width = slotW + "mm";      // jede Lücke genau eine Tagesbreite
+    slot.style.paddingLeft = padLeft[i] + "mm";
+    slot.style.paddingRight = padRight[i] + "mm";
+    slot.style.fontFamily = `"${F.entry.family}", sans-serif`;
+    slot.style.fontSize = size.toFixed(2) + "pt";
+    bar.appendChild(slot);
+  }
+}
+
+function addHolidayBars(grid, ranges, first) {
+  const F = settings.fonts;
+  const barH = F.num.size * 1.1 * 0.3528 + 1.4;           // mm (1 pt = 0,3528 mm)
+  for (const r of ranges) {
+    let d = r.d0;
+    while (d <= r.d1) {
+      const idx = first + d - 1, col = idx % 7;
+      const segEnd = Math.min(r.d1, d + (6 - col));
+      const cols = segEnd - d + 1;
+      const contLeft = d > r.d0 || r.before;
+      const contRight = segEnd < r.d1 || r.after;
+      const bar = document.createElement("div");
+      bar.className = "holiday" + (contLeft ? " cont-left" : " start") + (contRight ? " cont-right" : " end");
+      bar.style.gridRow = String(Math.floor(idx / 7) + 1);
+      bar.style.gridColumn = `${col + 1} / span ${cols}`;
+      bar.style.background = settings.holidayColor;
+      bar.style.height = barH + "mm";
+      bar.style.marginTop = `calc(0.9mm + ${settings.line / 2}mm)`;
+      bar.style.setProperty("--tip", (barH * 0.45) + "mm");
+      bar.title = r.name;
+      if (settings.showHolidayNames)
+        addHolidayText(bar, r.name, d, col, cols,
+                       { start: !contLeft, end: !contRight, contRight, tip: barH * 0.45 });
+      grid.appendChild(bar);
+      d = segEnd + 1;
+    }
+  }
+}
+
+/* ---------- Ferien laden (OpenHolidays API) und im Browser merken ---------- */
+// Pro Bundesland ein eigener Speicherplatz ("kalender.ferien.NI" ist der bisherige)
+const holidayKey = st => "kalender.ferien." + st;
+let holidays = { years: [], periods: [] };
+function readHolidays() {
+  holidays = { years: [], periods: [] };
+  try { holidays = JSON.parse(localStorage.getItem(holidayKey(settings.state))) || holidays; } catch (e) {}
+}
+readHolidays();
+
+async function loadHolidays(year) {
+  const st = settings.state;
+  const url = `https://openholidaysapi.org/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-${st}`
+            + `&languageIsoCode=DE&validFrom=${year}-01-01&validTo=${year}-12-31`;
+  const res = await fetch(url, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  if (st !== settings.state) return data.length;   // Bundesland wurde zwischendurch gewechselt
+  const byId = new Map(holidays.periods.map(p => [p.id, p]));
+  for (const h of data) {
+    const name = (h.name.find(n => n.language === "DE") || h.name[0] || {}).text || "Ferien";
+    byId.set(h.id, { id: h.id, start: h.startDate, end: h.endDate, name });
+  }
+  holidays = {
+    years: [...new Set([...holidays.years, year])].sort(),
+    periods: [...byId.values()].sort((a, b) => a.start.localeCompare(b.start)),
+  };
+  try { localStorage.setItem(holidayKey(st), JSON.stringify(holidays)); } catch (e) {}
+  return data.length;
+}
+
+/* ---------- Vorschau ---------- */
+const $ = id => document.getElementById(id);
+const previewWrap = $("previewWrap");
+const main = document.querySelector("main");
+
+function renderPreview() {
+  const { w, h } = pageSizeMm();
+  const page = buildPage(state.year, state.month);
+  // verfügbarer Platz: Hauptbereich minus Innenabstand und die beiden Pfeile
+  const cs = getComputedStyle(main), gap = parseFloat(cs.columnGap) || 0;
+  const arrows = $("pvPrev").offsetWidth + $("pvNext").offsetWidth + 2 * gap;
+  const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - arrows - 2;
+  const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
+  const scale = Math.max(0.2, Math.min(availW / (w * MM), availH / (h * MM)));
+  page.style.transform = `scale(${scale})`;
+  previewWrap.style.width = (w * MM * scale) + "px";
+  previewWrap.style.height = (h * MM * scale) + "px";
+  previewWrap.replaceChildren(page);
+}
+new ResizeObserver(renderPreview).observe(main);
+
+function renderControls() {
+  $("year").value = state.year;
+  document.querySelectorAll("#months button").forEach((b, i) =>
+    b.setAttribute("aria-pressed", String(i === state.month)));
+}
+function renderHolidayStatus(msg) {
+  $("loadHolidays").textContent = `Ferien ${state.year} laden`;
+  const st = $("holidayStatus");
+  if (msg) { st.textContent = msg.text; st.className = "status" + (msg.warn ? " warn" : ""); return; }
+  const ys = holidays.years;
+  st.className = "status";
+  const land = stateName(settings.state);
+  st.textContent = ys.includes(state.year)
+    ? `${land}: Ferien ${state.year} sind geladen` + (ys.length > 1 ? ` (gespeichert: ${ys.join(", ")})` : "")
+    : (ys.length ? `${land}: ${state.year} noch nicht geladen (gespeichert: ${ys.join(", ")})`
+                 : `${land}: noch keine Ferien geladen`);
+}
+function refresh() { renderControls(); renderHolidayStatus(); renderPreview(); }
+
+$("loadHolidays").addEventListener("click", async () => {
+  const btn = $("loadHolidays"), year = state.year;
+  btn.disabled = true;
+  renderHolidayStatus({ text: `Lade Ferien ${year} …` });
+  try {
+    const n = await loadHolidays(year);
+    renderHolidayStatus(n ? null : { text: `Für ${year} gibt es noch keine Ferientermine.`, warn: true });
+    renderPreview();
+  } catch (e) {
+    renderHolidayStatus({ text: "Download fehlgeschlagen – besteht eine Internetverbindung?", warn: true });
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- Drucken ---------- */
+function printPages(months) {
+  const { w, h } = pageSizeMm();
+  $("page-style").textContent =
+    `@page { size: ${settings.orientation === "landscape" ? "A4 landscape" : "A4 portrait"}; margin: 0; }`;
+  const root = $("print-root");
+  root.replaceChildren(...months.map(m => buildPage(state.year, m)));
+  document.title = months.length === 1 ? `Kalender ${MONTHS[months[0]]} ${state.year} ${VERSION}`
+                                       : `Kalender ${state.year}`;
+  window.print();
+}
+window.addEventListener("afterprint", () => { $("print-root").replaceChildren(); document.title = `Kalender ${VERSION}`; });
+$("version").textContent = VERSION;
+
+/* ---------- Geburtstage laden / bearbeiten / speichern ---------- */
+const textEl = $("text");
+let parseTimer;
+function updateFromText() {
+  const { list, problems } = parseText(textEl.value);
+  entries = list;
+  const st = $("status");
+  if (!textEl.value.trim()) { st.textContent = ""; st.className = "status"; }
+  else if (problems.length) {
+    st.textContent = `${list.length} Einträge · nicht erkannt: Zeile ${problems.slice(0, 8).join(", ")}`
+                     + (problems.length > 8 ? " …" : "");
+    st.className = "status warn";
+  } else {
+    st.textContent = `${list.length} Einträge` + (STORAGE_OK ? " · im Browser gespeichert" : " · nicht gespeichert");
+    st.className = "status";
+  }
+  renderPreview();
+}
+// Prüfen, ob der Browser hier überhaupt speichern darf (z. B. nicht in eingebetteten Vorschauen).
+const STORAGE_OK = (() => {
+  try { localStorage.setItem("kalender.test", "1"); localStorage.removeItem("kalender.test"); return true; }
+  catch (e) { return false; }
+})();
+function saveText() {
+  if (!STORAGE_OK) return;
+  try { localStorage.setItem("kalender.geburtstage", textEl.value); }
+  catch (e) { showStorageWarning("Speichern fehlgeschlagen – bitte „Herunterladen“ nutzen."); }
+}
+function showStorageWarning(msg) {
+  const w = $("storageWarn");
+  w.textContent = msg;
+  w.hidden = false;
+}
+textEl.addEventListener("input", () => {
+  dirty = true;
+  clearTimeout(parseTimer);
+  parseTimer = setTimeout(() => { updateFromText(); saveText(); }, 150);
+});
+
+async function loadFile(file) {
+  if (!file) return;
+  if (dirty && textEl.value.trim() &&
+      !confirm("Die aktuelle Liste wurde geändert und nicht heruntergeladen. Trotzdem ersetzen?")) return;
+  textEl.value = decodeFile(await file.arrayBuffer());
+  dirty = false;
+  updateFromText();
+  saveText();
+}
+$("file").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+
+$("download").addEventListener("click", () => {
+  const text = textEl.value.replace(/\r\n|\r|\n/g, "\r\n");
+  const { bytes, lost } = encodeCp1252(text);
+  if (lost && !confirm(`${lost} Zeichen (z. B. Emojis) passen nicht ins alte Dateiformat und werden zu „?“. Trotzdem speichern?`)) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "text/plain" }));
+  a.download = "Geburtstage.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  dirty = false;
+});
+
+window.addEventListener("beforeunload", () => saveText());
+
+// Drag & Drop ins ganze Fenster
+let dragDepth = 0;
+window.addEventListener("dragenter", e => { if (e.dataTransfer.types.includes("Files")) { dragDepth++; document.body.classList.add("dragging"); } });
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  loadFile(e.dataTransfer.files[0]);
+});
+
+/* ---------- Bedienelemente ---------- */
+MONTHS.forEach((n, i) => {
+  const b = document.createElement("button");
+  b.textContent = n;
+  b.addEventListener("click", () => { state.month = i; refresh(); });
+  $("months").appendChild(b);
+});
+$("yPrev").addEventListener("click", () => { state.year--; refresh(); });
+$("yNext").addEventListener("click", () => { state.year++; refresh(); });
+$("year").addEventListener("change", e => {
+  const y = parseInt(e.target.value, 10);
+  if (y >= 1600 && y <= 3000) state.year = y;
+  refresh();
+});
+function stepMonth(d) {
+  state.month += d;
+  if (state.month < 0)  { state.month = 11; state.year--; }
+  if (state.month > 11) { state.month = 0;  state.year++; }
+  refresh();
+}
+$("mPrev").addEventListener("click", () => stepMonth(-1));
+$("mNext").addEventListener("click", () => stepMonth(1));
+$("pvPrev").addEventListener("click", () => stepMonth(-1));
+$("pvNext").addEventListener("click", () => stepMonth(1));
+$("pvPrint").addEventListener("click", () => printPages([state.month]));
+// Handy: Seitenleiste ein-/ausklappen
+$("menuToggle").addEventListener("click", () => {
+  const open = $("sidebar").classList.toggle("open");
+  $("menuToggle").setAttribute("aria-expanded", String(open));
+  $("menuToggle").textContent = open ? "✕ Schließen" : "☰ Einstellungen";
+});
+// Auf dem Handy nach Monatswahl direkt zur Vorschau zurück
+$("months").addEventListener("click", e => {
+  if (e.target.closest("button") && $("sidebar").classList.contains("open")) $("menuToggle").click();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, textarea, select")) return;
+  if (e.key === "ArrowLeft")  stepMonth(-1);
+  if (e.key === "ArrowRight") stepMonth(1);
+});
+$("printMonth").addEventListener("click", () => printPages([state.month]));
+$("printYear").addEventListener("click", () => printPages([...Array(12).keys()]));
+
+// Gestaltung
+function bindSettings() {
+  document.querySelectorAll(".fontrow").forEach(row => {
+    const key = row.dataset.font;
+    row.innerHTML = `<input list="fonts" aria-label="Schriftart"><input type="number" min="4" max="128" aria-label="Größe in pt"><input type="color" aria-label="Farbe">`;
+    const [fam, size, color] = row.querySelectorAll("input");
+    const f = () => settings.fonts[key];
+    fam.value = f().family; size.value = f().size; color.value = f().color;
+    fam.addEventListener("input", () => { if (fam.value.trim()) { f().family = fam.value.trim(); changed(); } });
+    size.addEventListener("input", () => { const v = +size.value; if (v >= 4 && v <= 128) { f().size = v; changed(); } });
+    color.addEventListener("input", () => { f().color = color.value; changed(); });
+  });
+  const simple = [["orientation", v => v], ["margin", Number], ["line", Number], ["weekendLine", Number]];
+  for (const [id, conv] of simple) {
+    $(id).value = settings[id];
+    $(id).oninput = () => { const v = conv($(id).value); if (id === "orientation" || v >= 0) { settings[id] = v; changed(); } };
+  }
+  $("footerText").value = settings.footerText;
+  $("footerText").oninput = () => { settings.footerText = $("footerText").value; changed(); };
+  $("holidayColor").value = settings.holidayColor;
+  $("holidayColor").oninput = () => { settings.holidayColor = $("holidayColor").value; changed(); };
+  const sel = $("state");
+  sel.replaceChildren(...STATES.map(([c, n]) => new Option(n, c)));
+  sel.value = settings.state;
+  sel.onchange = () => { settings.state = sel.value; saveSettings(); readHolidays(); refresh(); };
+  $("feiertagColor").value = settings.feiertagColor;
+  $("feiertagColor").oninput = () => { settings.feiertagColor = $("feiertagColor").value; changed(); };
+  for (const id of ["showAge", "showBottom", "showChinese", "showHolidays", "showHolidayNames", "showFeiertage"]) {
+    $(id).checked = settings[id];
+    $(id).onchange = () => { settings[id] = $(id).checked; updateChineseToggle(); changed(); };
+  }
+  updateChineseToggle();
+  for (const [id, key] of [["numBold", "num"], ["monthBold", "month"]]) {
+    $(id).checked = !!settings.fonts[key].bold;
+    $(id).onchange = () => { settings.fonts[key].bold = $(id).checked; changed(); };
+  }
+}
+function updateChineseToggle() { $("showChinese").disabled = !settings.showBottom; }
+function changed() { saveSettings(); renderPreview(); }
+$("reset").addEventListener("click", () => {
+  settings = structuredClone(DEFAULTS); saveSettings(); bindSettings(); renderPreview();
+});
+
+$("brandIcon").src = document.querySelector('link[rel="icon"]').href;   // gleiches Symbol, keine Zusatzdatei nötig
+bindSettings();
+if (STORAGE_OK) textEl.value = localStorage.getItem("kalender.geburtstage") || "";
+else showStorageWarning("In diesem Fenster kann nichts gespeichert werden. Öffne Kalender.html per Doppelklick "
+  + "in Edge oder Chrome, dann bleibt die Geburtstagsliste erhalten. Hier gehen Änderungen beim Schließen verloren, "
+  + "außer du nutzt „Herunterladen“.");
+updateFromText();
+refresh();
+</script>
+</body>
+</html>
